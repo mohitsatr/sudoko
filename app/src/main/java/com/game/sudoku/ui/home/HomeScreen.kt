@@ -36,7 +36,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.surfaceColorAtElevation
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -52,8 +51,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.game.sudoku.R
 import com.mohitsatr.domain.repository.SavedGameModel
 import com.mohitsatr.ui.SudokuBoardColors.LocalBoardColors
@@ -64,35 +61,31 @@ import com.mohitsatr.ui.theme.SudokuTheme
 @SuppressLint("UnrememberedMutableState")
 @Composable
 fun HomeScreen(
-    viewModel: HomeViewModel = hiltViewModel(),
-    onNavigateToGame: (Long, Boolean) -> Unit,
+    onResumeGame: (Long, Boolean) -> Unit,
+    onStateNewGame: () -> Unit,
 ) {
-
-    val gameGeneratingState by viewModel.gameGeneratingState.collectAsStateWithLifecycle()
-    val savedGames by viewModel.lastXSavedGames.collectAsStateWithLifecycle()
 
     var continueLastGame by remember { mutableStateOf(false) }
 
-    LaunchedEffect(gameGeneratingState is SudokuGeneratingState.ReadyToPlay) {
-        val state = gameGeneratingState
-        if (state is SudokuGeneratingState.ReadyToPlay) {
-            onNavigateToGame(state.insertedBoardUid, false)
-        }
-    }
+//    LaunchedEffect(gameGeneratingState is SudokuGeneratingState.ReadyToPlay) {
+//        val state = gameGeneratingState
+//        if (state is SudokuGeneratingState.ReadyToPlay) {
+//            onResumeGame(state.insertedBoardUid, false)
+//        }
+//    }
 
     HomeScreenContent(
-        onStartNewGameClick = { viewModel.startNewGame() },
+        onStartNewGameClick = { onStateNewGame() },
         onContinueOldGameClick = { continueLastGame = true },
         onContinueLastDialogDismissed = { continueLastGame = false },
         resumeGame = { uid ->
-            onNavigateToGame(uid, true)
+            onResumeGame(uid, true)
             continueLastGame = false
         },
         isContinueLastGame = continueLastGame,
-        isGenerating = viewModel.isGenerating,
-        isSolving = viewModel.isSolving,
-        savedGames = savedGames,
-        onThemeIconClick = { viewModel.toggleTheme() }
+        savedGames = emptyList(),
+        onThemeIconClick = {},
+        isGenerating = false
     )
 }
 
@@ -105,7 +98,6 @@ fun HomeScreenContent(
     onThemeIconClick: () -> Unit,
     isContinueLastGame: Boolean,
     isGenerating: Boolean,
-    isSolving: Boolean,
     onContinueLastDialogDismissed: () -> Unit,
     resumeGame: (Long) -> Unit,
     savedGames: List<SavedGameModel>,
@@ -173,16 +165,16 @@ fun HomeScreenContent(
                     }
                 }
             }
-            if (isGenerating || isSolving) {
-                GeneratingDialog(
-                    onDismiss = {},
-                    text = when {
-                        isGenerating -> stringResource(R.string.dialog_generating)
-                        isSolving -> stringResource(R.string.dialog_solving)
-                        else -> ""
-                    }
-                )
-            }
+//            if (isGenerating || isSolving) {
+//                GeneratingDialog(
+//                    onDismiss = {},
+//                    text = when {
+//                        isGenerating -> stringResource(R.string.dialog_generating)
+//                        isSolving -> stringResource(R.string.dialog_solving)
+//                        else -> ""
+//                    }
+//                )
+//            }
         }
     }
 }
@@ -315,7 +307,6 @@ fun MainMenuPreview() {
             onThemeIconClick = {},
             isContinueLastGame = false,
             isGenerating = false,
-            isSolving = false,
             onContinueLastDialogDismissed = {},
             resumeGame = {},
             savedGames = emptyList()

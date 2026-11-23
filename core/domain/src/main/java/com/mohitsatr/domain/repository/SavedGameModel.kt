@@ -11,7 +11,7 @@ data class SavedGameModel(
     val uid: Long,
     val initialBoard: String,
     val solvedBoard: String,
-    val difficulty: Difficulty,
+    val difficulty: Difficulty = Difficulty.EASY,
     val timer: Duration = Duration.ofSeconds(kotlin.time.Duration.ZERO.inWholeSeconds),
     val lastPlayed: ZonedDateTime = ZonedDateTime.now(),
 )

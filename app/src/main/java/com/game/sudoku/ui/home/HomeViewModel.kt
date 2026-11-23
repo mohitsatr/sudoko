@@ -1,7 +1,6 @@
 package com.game.sudoku.ui.home
 
 import android.os.Build
-import android.util.Log
 import androidx.annotation.RequiresApi
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -28,8 +27,6 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.time.ZonedDateTime
-import kotlin.time.Duration
 
 @HiltViewModel
 class HomeViewModel
@@ -41,14 +38,6 @@ class HomeViewModel
     private val sudokuSolver: SudokuSolver,
 ) : ViewModel() {
 
-    private val _gameGeneratingState =
-        MutableStateFlow<SudokuGeneratingState>(SudokuGeneratingState.Loading)
-    val gameGeneratingState = _gameGeneratingState.asStateFlow()
-
-    var isGenerating by mutableStateOf(false)
-    var isSolving by mutableStateOf(false)
-    var readyToPlay by mutableStateOf(false)
-
     //    val lastXSavedGames = savedGameRepository.getLast(5)
     val lastXSavedGames: StateFlow<List<SavedGameModel>> = savedGameRepository.getLast(5)
         .stateIn(
@@ -59,42 +48,5 @@ class HomeViewModel
 
     fun toggleTheme() = viewModelScope.launch { toggleThemeUseCase() }
 
-    @RequiresApi(Build.VERSION_CODES.O)
-    fun startNewGame() {
-        viewModelScope.launch(Dispatchers.IO) {
-            val newPuzzle = sudokuGenerator.generate(Classic9x9, Difficulty.EASY)
-            val newPuzzleSolved = sudokuSolver.solve(newPuzzle)
-
-            val insertedBoardUid = withContext(Dispatchers.IO) {
-                savedGameRepository.insert(
-                    SavedGameModel(
-                        0,
-                        initialBoard = newPuzzle.toSingleLineString(),
-                        solvedBoard = newPuzzleSolved.toSingleLineString(),
-                        difficulty = Difficulty.EASY,
-                    )
-                )
-            }
-            _gameGeneratingState.update {
-                SudokuGeneratingState.ReadyToPlay(
-                    insertedBoardUid = insertedBoardUid,
-                    generatedPuzzle = newPuzzle.toSingleLineString(),
-                    solvedPuzzle = newPuzzleSolved.toSingleLineString()
-                )
-            }
-        }
-    }
 }
 
-sealed interface SudokuGeneratingState {
-
-    data object Loading : SudokuGeneratingState
-
-    data class ReadyToPlay(
-        val insertedBoardUid: Long = -1L,
-        val generatedPuzzle: String,
-        val solvedPuzzle: String,
-    ) : SudokuGeneratingState
-
-    data object NotReadyToPlay: SudokuGeneratingState
-}

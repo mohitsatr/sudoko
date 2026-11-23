@@ -13,7 +13,8 @@ Features:
 - [ ] Background Score?
 
 #### Architecture:
-Sudoku is based on MVVM architecture and demonstrates modern Android development with Jetpack Compose, Hilt, Material3, Coroutines, Flow, RoomDB, and ViewModel.
+Sudoku is based on MVVM architecture and demonstrates modern Android development with Jetpack Compose, 
+Hilt, Material3, Coroutines, Flow, RoomDB, and ViewModel.
 
 #### Credits:
 - [Kudoku](https://github.com/ILikeYourHat/Kudoku)  

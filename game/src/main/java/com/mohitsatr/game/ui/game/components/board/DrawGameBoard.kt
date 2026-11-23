@@ -7,7 +7,6 @@ import android.util.Log
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -30,16 +29,12 @@ import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.mohitsatr.domain.GameBoard.Companion.parseToGameBoard
-import com.mohitsatr.game.ui.game.GameBoardState
-import com.mohitsatr.ui.SudokuBoardColors.LightThemeSudokuColorsImpl
+import com.mohitsatr.game.ui.game.SudokuGame
 import com.mohitsatr.ui.SudokuBoardColors.LocalBoardColors
 import com.mohitsatr.ui.SudokuBoardColors.SudokuColors
-import com.mohitsatr.ui.theme.SudokuTheme
 import io.github.ilikeyourhat.kudoku.model.Cell
 import kotlin.math.ceil
 import kotlin.math.floor
@@ -48,7 +43,6 @@ import kotlin.math.sqrt
 @SuppressLint("UnusedBoxWithConstraintsScope")
 @Composable
 fun DrawGameBoard(
-    boardUi: GameBoardState,
     size: Int = 9,
     mainTextSize: TextUnit = when (size) {
         6 -> 32.sp
@@ -57,11 +51,12 @@ fun DrawGameBoard(
         else -> 14.sp
     },
     autoFontSize: Boolean = false,
-    selectedCell: Cell,
+    selectedCell: com.mohitsatr.game.ui.Cell?,
     onBoardCellClick: (Cell) -> Unit,
     enabled: Boolean = true,
     boardColors: SudokuColors = LocalBoardColors.current,
     maxWidth: Float,
+    cells: List<com.mohitsatr.game.ui.Cell>,
 ) {
 
 //    val boardSizePx = minOf(constraints.maxWidth, constraints.maxHeight).toFloat()
@@ -77,7 +72,7 @@ fun DrawGameBoard(
 
     val boardModifier = Modifier
         .fillMaxSize()
-        .pointerInput(key1 = enabled, key2 = boardUi.displayBoard) {
+        .pointerInput(key1 = enabled) {
             detectTapGestures(
                 onTap = {
                     val totalOffset = it / zoom + offset
@@ -85,8 +80,8 @@ fun DrawGameBoard(
                         .coerceIn(0, size)
                     val column = floor((totalOffset.x) / cellSize).toInt()
                         .coerceIn(0, size)
-                    onBoardCellClick(boardUi.displayBoard.getCell(row, column))
-                    Log.d("DrawGameBoard", "${boardUi.displayBoard.getCell(row, column)}")
+//                    onBoardCellClick(boardUi.gameBoard.getCell(row, column))
+//                    Log.d("DrawGameBoard", "${boardUi.gameBoard.getCell(row, column)}")
                 }
             )
         }
@@ -152,10 +147,10 @@ fun DrawGameBoard(
 
     Canvas(modifier = boardModifier) {
         val cornerRadius = CornerRadius(15f, 15f)
-        val clickOffset = Offset(
-            x = selectedCell.y * cellSize,
-            y = selectedCell.x * cellSize
-        )
+//        val clickOffset = Offset(
+////            x = selectedCell?.column?.times(cellSize) ?: ,
+////            y = selectedCell?.row * cellSize
+//        )
 
 //            cellsToHighLight?.forEach {
 //                drawRoundCell(
@@ -176,31 +171,59 @@ fun DrawGameBoard(
 
         // horizontal lines
         for (i in 1 until size) {
-            drawLine(
-                color = if (i % 3 == 0) thickLineColor else thinLineColor,
-                start = Offset(cellSize * i.toFloat(), 0f),
-                end = Offset(cellSize * i.toFloat(), maxWidth),
-                strokeWidth = if (i % 3 == 0) thickLineWidth else thinLineWidth
-            )
+            if (i % 3 != 0) {
+                drawLine(
+                    color = thinLineColor,
+                    start = Offset(cellSize * i.toFloat(), 0f),
+                    end = Offset(cellSize * i.toFloat(), maxWidth),
+                    strokeWidth = thinLineWidth
+                )
+            }
         }
 
         // vertical
         for (i in 1 until size) {
             if (maxWidth >= cellSize * i) {
+                if (i % 3 != 0) {
+                    drawLine(
+                        color = thinLineColor,
+                        start = Offset(0f, cellSize * i.toFloat()),
+                        end = Offset(maxWidth, cellSize * i.toFloat()),
+                        strokeWidth = thinLineWidth
+                    )
+                }
+            }
+        }
+
+        for (i in 1 until size) {
+            if (i % 3 == 0) {
                 drawLine(
-                    color = if (i % 3 == 0) thickLineColor else thinLineColor,
-                    start = Offset(0f, cellSize * i.toFloat()),
-                    end = Offset(maxWidth, cellSize * i.toFloat()),
-                    strokeWidth = if (i % 3 == 0) thickLineWidth else thinLineWidth
+                    color = thickLineColor,
+                    start = Offset(cellSize * i.toFloat(), 0f),
+                    end = Offset(cellSize * i.toFloat(), maxWidth),
+                    strokeWidth = thickLineWidth
                 )
             }
         }
 
-        boardUi.getAllCells.forEach { cell->
-            val row = cell.x
-            val col = cell.y
+        for (i in 1 until size) {
+            if (maxWidth >= cellSize * i) {
+                if (i % 3 == 0) {
+                    drawLine(
+                        color = thickLineColor,
+                        start = Offset(0f, cellSize * i.toFloat()),
+                        end = Offset(maxWidth, cellSize * i.toFloat()),
+                        strokeWidth = thickLineWidth
+                    )
+                }
+            }
+        }
+
+        cells.forEach { cell ->
             if (!cell.isEmpty()) {
-                val isSelected = cell.x == selectedCell.x && cell.y == selectedCell.y
+                val row = cell.row
+                val col = cell.column
+                val isSelected = cell == selectedCell
 
                 val textStyle = TextStyle(
                     color = if (isSelected) selectedCellNumberColor else nonSelectedCellNumberColor,
@@ -271,61 +294,61 @@ fun DrawScope.SingleCell(
     }
 }
 
-@Preview
-@Composable
-fun SingleCellPreview() {
-
-    val fakeGameString =
-        "530070000600195000098000060800060003400803001700020006060000280000419005000080079"
-    val fakeGameBoard = parseToGameBoard(fakeGameString)
-    val fakeBoardColors = LightThemeSudokuColorsImpl()
-    SudokuTheme {
-        var nonSelectedNumberPaint by remember(20f) {
-            mutableStateOf(Paint().apply {
-                color = fakeBoardColors.nonSelectedNumberColor.toArgb()
-                isAntiAlias = true
-                textSize = 20f
-            })
-        }
-        var selectedNumberPaint by remember(110) {
-            mutableStateOf(Paint().apply {
-                color = fakeBoardColors.selectedNumberColor.toArgb()
-                isAntiAlias = true
-                textSize = 110f
-            })
-        }
-        val cornerRadius = CornerRadius(15f, 15f)
-        val textMeasurer = rememberTextMeasurer()
-        Canvas(modifier = Modifier.size(80.dp)) {
-            SingleCell(
-                textMeasurer = textMeasurer,
-                cellSize = 110f,
-                currentCell = Cell(0, 0, 1),
-                offset = Offset(110f, 100f),
-                color = fakeBoardColors.selectedBubbleColor,
-                text = "1",
-                isSelectedCell = true,
-                textColor = selectedNumberPaint,
-            )
-        }
-    }
-}
-
-@Preview
-@Composable
-fun GameBoardPreview() {
-    val fakeGameString =
-        "530070000600195000098000060800060003400803001700020006060000280000419005000080079"
-    val fakeGameBoard = parseToGameBoard(fakeGameString)
-    val fakeBoardColors = LightThemeSudokuColorsImpl()
-    SudokuTheme {
-        DrawGameBoard(
-            boardUi = GameBoardState(),
-            size = 9,
-            selectedCell = Cell(4, 0, 8),
-            onBoardCellClick = {},
-            boardColors = fakeBoardColors,
-            maxWidth = 200f,
-        )
-    }
-}
+//@Preview
+//@Composable
+//fun SingleCellPreview() {
+//
+//    val fakeGameString =
+//        "530070000600195000098000060800060003400803001700020006060000280000419005000080079"
+//    val fakeGameBoard = parseToGameBoard(fakeGameString)
+//    val fakeBoardColors = LightThemeSudokuColorsImpl()
+//    SudokuTheme {
+//        var nonSelectedNumberPaint by remember(20f) {
+//            mutableStateOf(Paint().apply {
+//                color = fakeBoardColors.nonSelectedNumberColor.toArgb()
+//                isAntiAlias = true
+//                textSize = 20f
+//            })
+//        }
+//        var selectedNumberPaint by remember(110) {
+//            mutableStateOf(Paint().apply {
+//                color = fakeBoardColors.selectedNumberColor.toArgb()
+//                isAntiAlias = true
+//                textSize = 110f
+//            })
+//        }
+//        val cornerRadius = CornerRadius(15f, 15f)
+//        val textMeasurer = rememberTextMeasurer()
+//        Canvas(modifier = Modifier.size(80.dp)) {
+//            SingleCell(
+//                textMeasurer = textMeasurer,
+//                cellSize = 110f,
+//                currentCell = Cell(0, 0, 1),
+//                offset = Offset(110f, 100f),
+//                color = fakeBoardColors.selectedBubbleColor,
+//                text = "1",
+//                isSelectedCell = true,
+//                textColor = selectedNumberPaint,
+//            )
+//        }
+//    }
+//}
+//
+//@Preview
+//@Composable
+//fun GameBoardPreview() {
+//    val fakeGameString =
+//        "530070000600195000098000060800060003400803001700020006060000280000419005000080079"
+//    val fakeGameBoard = parseToGameBoard(fakeGameString)
+//    val fakeBoardColors = LightThemeSudokuColorsImpl()
+//    SudokuTheme {
+//        DrawGameBoard(
+//            boardUi = SudokuGame(),
+//            size = 9,
+//            selectedCell = Cell(4, 0, 8),
+//            onBoardCellClick = {},
+//            boardColors = fakeBoardColors,
+//            maxWidth = 200f,
+//        )
+//    }
+//}

@@ -2,7 +2,6 @@ package com.mohitsatr.game.ui.game
 
 import android.annotation.SuppressLint
 import android.os.Build
-import android.view.HapticFeedbackConstants
 import androidx.annotation.RequiresApi
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
@@ -32,7 +31,6 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
@@ -46,37 +44,36 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.mohitsatr.domain.GameBoard.Companion.parseToGameBoard
 import com.mohitsatr.game.R
+import com.mohitsatr.game.ui.CBoard
 import com.mohitsatr.game.ui.game.components.GameKeyboard
 import com.mohitsatr.game.ui.game.components.GameMenu
 import com.mohitsatr.game.ui.game.components.board.DrawGameBoard
 import com.mohitsatr.ui.SudokuBoardColors.LocalBoardColors
 import com.mohitsatr.ui.theme.SudokuTheme
-import io.github.ilikeyourhat.kudoku.model.Cell
 
 @RequiresApi(Build.VERSION_CODES.O)
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun GameScreen(
-    gameUid: Long,
-    playedBefore: Boolean,
+    game: CBoard,
     onBack: () -> Unit,
-    viewModel: GameViewModel = hiltViewModel(),
 ) {
+
+
+//    when(gameLoader) {
+//        is LoaderState.Loaded -> {
+//            gameLoader.
+//            GameScreenContent(
+//
+//            ) { }
+//        }
+//        LoaderState.Loading -> TODO()
+//    }
+
     val localView = LocalView.current // for vibration
-
-    val gamePlayUiState by viewModel.gamePlayState.collectAsStateWithLifecycle()
-    val boardUi by viewModel.boardState.collectAsStateWithLifecycle()
-
-    LaunchedEffect(gameUid, playedBefore) {
-        viewModel.loadGame(gameUid, playedBefore)
-    }
 
     var restartButtonAngleState by remember { mutableFloatStateOf(0f) }
     val restartButtonAnimation: Float by animateFloatAsState(
@@ -87,17 +84,17 @@ fun GameScreen(
     val lifecycleOwner = LocalLifecycleOwner.current
 
     // without this, timer won't start when board is loaded
-    LaunchedEffect(Unit) {
-        if (!viewModel.endGame) {
-            viewModel.startGame()
-        }
-    }
+//    LaunchedEffect(Unit) {
+//        if (!viewModel.endGame) {
+//            viewModel.startGame()
+//        }
+//    }
 
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
 
             if (event == Lifecycle.Event.ON_PAUSE) {
-                viewModel.pauseGame()
+//                viewModel.pauseGame()
 
             }
         }
@@ -108,30 +105,10 @@ fun GameScreen(
     }
 
     GameScreenContent(
-        boardUi = boardUi,
-        isGameRunning = gamePlayUiState is GamePlayUiState.Running,
-        hasGameEnded = viewModel.endGame,
-        boardSize = viewModel.size,
+        boardUi = game.model.value,
         onBackClick = onBack,
-        onPauseButtonClick = {
-            if (gamePlayUiState is GamePlayUiState.Running) viewModel.pauseGame()
-            else viewModel.startGame()
-        },
-        onGiveUp = {
-            viewModel.finishGame()
-        },
-        onKeyboardClick = { number ->
-            viewModel.processKeyboardInput(number)
-        },
-        onBoardCellClick = { cell ->
-            viewModel.processInput(
-                cell = cell,
-            )
-            if (gamePlayUiState is GamePlayUiState.Running) {
-                localView.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
-                viewModel.startGame()
-            }
-        },
+        onPauseButtonClick = {},
+        onGiveUp = {},
     )
 }
 
@@ -139,30 +116,31 @@ fun GameScreen(
 @SuppressLint("UnusedBoxWithConstraintsScope")
 @Composable
 fun GameScreenContent(
-    boardUi: GameBoardState,
-    isGameRunning: Boolean,
-    hasGameEnded: Boolean,
-    boardSize: Int,
+    boardUi: SudokuGame,
+//    isGameRunning: Boolean,
+//    hasGameEnded: Boolean,
+//    boardSize: Int,
     onBackClick: () -> Unit,
     onPauseButtonClick: () -> Unit,
     onGiveUp: () -> Unit,
-    onKeyboardClick: (Int) -> Unit,
-    onBoardCellClick: (Cell) -> Unit,
+//    onKeyboardClick: (Int) -> Unit,
+//    onBoardCellClick: (Cell) -> Unit,
 ) {
     val boardScale by animateFloatAsState(
-        targetValue = if (isGameRunning || hasGameEnded) 1f else 0.90f,
+        targetValue = if (true) 1f else 0.90f,
         label = "Game board scale"
     )
 
-    var cellSize by remember(boardSize) { mutableFloatStateOf(-1f) }
+    val size = boardUi.size
+    var cellSize by remember(size) { mutableFloatStateOf(-1f) }
 
     Scaffold(
         topBar = {
             GameHeader(
-                isGameRunning = isGameRunning,
-                hasGameEnded = hasGameEnded,
+                isGameRunning = true,
+                hasGameEnded = false,
                 onBackClick = onBackClick,
-                timerText = boardUi.timeText,
+                timerText = boardUi.timer,
                 onPauseButtonClick = onPauseButtonClick,
                 onRestartButtonClick = {},
                 onGiveUp = onGiveUp,
@@ -182,43 +160,45 @@ fun GameScreenContent(
                     modifier = Modifier.align(Alignment.Center)
                 ) {
                     AnimatedVisibility(
-                        visible = !isGameRunning && !hasGameEnded,
+                        visible = false && true,
                         enter = expandVertically(clip = false) + fadeIn(),
                         exit = shrinkVertically(clip = false) + fadeOut()
                     ) {
-                        Icon(
-                            imageVector = Icons.Rounded.PlayArrow,
-                            contentDescription = null,
-                            modifier = Modifier
-                                .size(48.dp)
-                                .shadow(12.dp)
-                        )
+                        IconButton(onClick = onPauseButtonClick) {
+                            Icon(
+                                imageVector = Icons.Rounded.PlayArrow,
+                                contentDescription = null,
+                                modifier = Modifier
+                                    .size(48.dp)
+                                    .shadow(12.dp)
+                            )
+                        }
                     }
                 }
                 BoxWithConstraints(
-                    modifier = Modifier.scale(boardScale, boardScale)
+                    modifier = Modifier
+                        .scale(boardScale, boardScale)
                         .fillMaxWidth()
                         .aspectRatio(1f)
                 ) {
                     val maxWidth = constraints.maxWidth.toFloat()
                     // single cell size - 99 / 9 = 11 - 11 * 11 sq^2
-                    cellSize = maxWidth / boardSize.toFloat()
+                    cellSize = maxWidth / size.toFloat()
 
                     DrawGameBoard(
-                        boardUi = boardUi,
-                        maxWidth = maxWidth,
+                        cells = boardUi.cells,
                         selectedCell = boardUi.selectedCell,
-                        onBoardCellClick = onBoardCellClick,
-                        enabled = true,
+                        onBoardCellClick = {},
+                        maxWidth = maxWidth,
                     )
                 }
             }
             Box(modifier = Modifier.weight(0.3f)) {
                 GameKeyboard(
-                    keysAndCount = boardUi.remainingKeyUseCount,
-                    onClick = onKeyboardClick,
+                    keysAndCount = listOf(3),// /boardUi.remainingKeyUseCount,
+                    onClick = {},
                     keySize = cellSize * 0.5f,
-                    selectedKey = boardUi.selectedKey
+                    selectedKey = boardUi.selectedKey ?: 0
                 )
             }
         }
@@ -333,25 +313,24 @@ fun TopBarTimer(
     }
 }
 
-
 @Preview
 @Composable
 fun GameScreenPreview() {
-    val fakeGameString =
-        "530070000600195000098000060800060003400803001700020006060000280000419005000080079"
-    val fakeGameBoard = parseToGameBoard(fakeGameString)
-    val fakeBoardState = GameBoardState()
-    SudokuTheme {
-        GameScreenContent(
-            boardUi = fakeBoardState,
-            isGameRunning = true,
-            hasGameEnded = true,
-            boardSize = 9,
-            onBackClick = {},
-            onPauseButtonClick = {},
-            onGiveUp = {},
-            onKeyboardClick = {},
-            onBoardCellClick = {},
-        )
-    }
+//    val fakeGameString =
+//        "530070000600195000098000060800060003400803001700020006060000280000419005000080079"
+//    val fakeGameBoard = parseToGameBoard(fakeGameString)
+//    val fakeBoardState = SudokuGame()
+//    SudokuTheme {
+//        GameScreenContent(
+//            boardUi = fakeBoardState,
+//            isGameRunning = true,
+//            hasGameEnded = true,
+//            boardSize = 9,
+//            onBackClick = {},
+//            onPauseButtonClick = {},
+//            onGiveUp = {},
+//            onKeyboardClick = {},
+//            onBoardCellClick = {},
+//        )
+//    }
 }
