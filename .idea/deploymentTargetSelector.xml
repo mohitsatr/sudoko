@@ -26,10 +26,10 @@
       </SelectionState>
       <SelectionState runConfigName="main">
         <option name="selectionMode" value="DROPDOWN" />
-        <DropdownSelection timestamp="2026-05-28T06:44:36.087258375Z">
+        <DropdownSelection timestamp="2026-11-23T10:44:23.196920281Z">
           <Target type="DEFAULT_BOOT">
             <handle>
-              <DeviceId pluginId="LocalEmulator" identifier="path=/home/mohits/.android/avd/Small_Phone_2.avd" />
+              <DeviceId pluginId="Wireless" identifier="serviceName=adb-RZCWA0FHJ8Y-5aDHIm" />
             </handle>
           </Target>
         </DropdownSelection>

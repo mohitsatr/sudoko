@@ -32,10 +32,9 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.mohitsatr.game.ui.game.SudokuGame
+import com.mohitsatr.game.ui.Cell
 import com.mohitsatr.ui.SudokuBoardColors.LocalBoardColors
 import com.mohitsatr.ui.SudokuBoardColors.SudokuColors
-import io.github.ilikeyourhat.kudoku.model.Cell
 import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.sqrt
@@ -51,16 +50,12 @@ fun DrawGameBoard(
         else -> 14.sp
     },
     autoFontSize: Boolean = false,
-    selectedCell: com.mohitsatr.game.ui.Cell?,
-    onBoardCellClick: (Cell) -> Unit,
+    onCellClick: (Cell) -> Unit,
     enabled: Boolean = true,
     boardColors: SudokuColors = LocalBoardColors.current,
     maxWidth: Float,
-    cells: List<com.mohitsatr.game.ui.Cell>,
+    cells: List<Cell>,
 ) {
-
-//    val boardSizePx = minOf(constraints.maxWidth, constraints.maxHeight).toFloat()
-
     val thickLineWidth = with(LocalDensity.current) { 3.dp.toPx() }
     val thinLineWidth = with(LocalDensity.current) { 1.5.dp.toPx() }
 
@@ -76,12 +71,10 @@ fun DrawGameBoard(
             detectTapGestures(
                 onTap = {
                     val totalOffset = it / zoom + offset
-                    val row = floor((totalOffset.y) / cellSize).toInt()
-                        .coerceIn(0, size)
-                    val column = floor((totalOffset.x) / cellSize).toInt()
-                        .coerceIn(0, size)
-//                    onBoardCellClick(boardUi.gameBoard.getCell(row, column))
-//                    Log.d("DrawGameBoard", "${boardUi.gameBoard.getCell(row, column)}")
+                    val row = floor((totalOffset.y) / cellSize).toInt().coerceIn(0, size)
+                    val column = floor((totalOffset.x) / cellSize).toInt().coerceIn(0, size)
+                    val tappedCell = cells.find {cell-> cell.row == row && cell.column == column }
+                    tappedCell?.let { cell-> onCellClick(cell) }
                 }
             )
         }
@@ -142,11 +135,9 @@ fun DrawGameBoard(
         })
     }
 
-    Log.d("cellSize", "$cellSize")
     val textMeasurer = rememberTextMeasurer()
 
     Canvas(modifier = boardModifier) {
-        val cornerRadius = CornerRadius(15f, 15f)
 //        val clickOffset = Offset(
 ////            x = selectedCell?.column?.times(cellSize) ?: ,
 ////            y = selectedCell?.row * cellSize
@@ -220,13 +211,14 @@ fun DrawGameBoard(
         }
 
         cells.forEach { cell ->
+            if (cell.selected)
+                Log.d("DrawGameBoard", "$cell")
             if (!cell.isEmpty()) {
                 val row = cell.row
                 val col = cell.column
-                val isSelected = cell == selectedCell
 
                 val textStyle = TextStyle(
-                    color = if (isSelected) selectedCellNumberColor else nonSelectedCellNumberColor,
+                    color = if (cell.selected) selectedCellNumberColor else nonSelectedCellNumberColor,
                     fontSize = mainTextSize
                 )
                 val cellCenter = Offset(
@@ -243,7 +235,7 @@ fun DrawGameBoard(
                 val textY = row * cellSize + (cellSize - textLayoutResult.size.height) / 2f
 
                 drawCircle(
-                    color = if (isSelected) selectedCellBackgroundColor else nonSelectedCellBackgroundColor,
+                    color = if (cell.selected) selectedCellBackgroundColor else nonSelectedCellBackgroundColor,
                     radius = (cellSize / 2) * 0.80f,
                     center = cellCenter
                 )
@@ -286,8 +278,8 @@ fun DrawScope.SingleCell(
 //            textColor.getTextBounds(textToDraw, 0, 1, textBounds)
             val textWidth = textColor.measureText(textToDraw)
 
-            val x = currentCell.y * cellSize + (cellSize - textWidth) / 2f
-            val y = currentCell.x * cellSize + (cellSize + textBounds.height()) / 2f
+            val x = currentCell.column * cellSize + (cellSize - textWidth) / 2f
+            val y = currentCell.row * cellSize + (cellSize + textBounds.height()) / 2f
 
             canvas.nativeCanvas.drawText(textToDraw, x, y, textColor)
         }

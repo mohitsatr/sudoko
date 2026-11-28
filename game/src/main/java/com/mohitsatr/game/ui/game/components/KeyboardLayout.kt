@@ -24,17 +24,17 @@ import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.mohitsatr.game.ui.CBoard
+import com.mohitsatr.game.ui.GameKey
 import com.mohitsatr.ui.SudokuBoardColors.LocalBoardColors
-import kotlinx.coroutines.selects.select
 
 @Composable
 fun GameKeyboard(
-    keysAndCount: List<Int>,
-    onClick: (Int) -> Unit,
+    keys: List<GameKey>,
+    onClick: (GameKey) -> Unit,
     keySize: Float,
-    selectedKey: Int,
 ) {
-    Log.d("GameKeyboard", "$selectedKey, $keysAndCount")
+//    Log.d("keypad", "$keys")
     Box(
         modifier = Modifier.fillMaxWidth(),
         contentAlignment = Alignment.Center
@@ -44,14 +44,48 @@ fun GameKeyboard(
             verticalArrangement = Arrangement.spacedBy(4.dp),
             maxItemsInEachRow = 5
         ) {
-            keysAndCount.forEachIndexed { index, count->
-                val key = index + 1
-                val isEraser = (keysAndCount.lastIndex == index)
+
+            keys.forEach { curKey ->
+                val isEraser = false
                 KeyboardButton(
-                    number = if (isEraser) "X" else key.toString(),
-                    onClick = { onClick(key) },
-                    keyCount = if (isEraser) 0  else count,
-                    isKeyPressed = selectedKey == key,
+                    number = if (isEraser) "X" else curKey.value.toString(),
+                    onClick = { onClick(curKey) },
+                    keyCount = if (isEraser) 0  else curKey.count,
+                    isKeyPressed = curKey.selected,
+                    keySize = keySize
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun GameKeyboard2(
+    state: CBoard,
+    onClick: (GameKey) -> Unit,
+    keySize: Float,
+) {
+    val state = state.model.value
+
+
+    Log.d("GameKeyboard", "${state.keys.find { it.selected }}")
+    Box(
+        modifier = Modifier.fillMaxWidth(),
+        contentAlignment = Alignment.Center
+    ) {
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+            maxItemsInEachRow = 5
+        ) {
+
+            state.keys.forEach { curKey ->
+                val isEraser = false
+                KeyboardButton(
+                    number = if (isEraser) "X" else curKey.value.toString(),
+                    onClick = { onClick(curKey) },
+                    keyCount = if (isEraser) 0  else curKey.count,
+                    isKeyPressed = curKey.selected,
                     keySize = keySize
                 )
             }
@@ -89,9 +123,7 @@ fun KeyboardButton(
                 color = keyboardColors.thickLineColor,
                 shape = CircleShape
             )
-            .combinedClickable(
-                onClick = onClick
-            ),
+            .combinedClickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
         Column {

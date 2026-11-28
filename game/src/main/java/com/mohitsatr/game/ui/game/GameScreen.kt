@@ -49,11 +49,12 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.mohitsatr.game.R
 import com.mohitsatr.game.ui.CBoard
+import com.mohitsatr.game.ui.Cell
+import com.mohitsatr.game.ui.GameKey
 import com.mohitsatr.game.ui.game.components.GameKeyboard
 import com.mohitsatr.game.ui.game.components.GameMenu
 import com.mohitsatr.game.ui.game.components.board.DrawGameBoard
 import com.mohitsatr.ui.SudokuBoardColors.LocalBoardColors
-import com.mohitsatr.ui.theme.SudokuTheme
 
 @RequiresApi(Build.VERSION_CODES.O)
 @Composable
@@ -104,27 +105,26 @@ fun GameScreen(
         }
     }
 
-    GameScreenContent(
-        boardUi = game.model.value,
+    GameScreen(
+        boardUi = game,
         onBackClick = onBack,
         onPauseButtonClick = {},
         onGiveUp = {},
+        onKeyClick = game::selectKey,
+        onCellClick = game::selectCell,
     )
 }
 
 @Suppress("ParamsComparedByRef")
 @SuppressLint("UnusedBoxWithConstraintsScope")
 @Composable
-fun GameScreenContent(
-    boardUi: SudokuGame,
-//    isGameRunning: Boolean,
-//    hasGameEnded: Boolean,
-//    boardSize: Int,
+fun GameScreen(
+    boardUi: CBoard,
     onBackClick: () -> Unit,
     onPauseButtonClick: () -> Unit,
     onGiveUp: () -> Unit,
-//    onKeyboardClick: (Int) -> Unit,
-//    onBoardCellClick: (Cell) -> Unit,
+    onKeyClick: (GameKey) -> Unit,
+    onCellClick: (Cell) -> Unit,
 ) {
     val boardScale by animateFloatAsState(
         targetValue = if (true) 1f else 0.90f,
@@ -133,6 +133,7 @@ fun GameScreenContent(
 
     val size = boardUi.size
     var cellSize by remember(size) { mutableFloatStateOf(-1f) }
+    val uiState by boardUi.model
 
     Scaffold(
         topBar = {
@@ -140,7 +141,7 @@ fun GameScreenContent(
                 isGameRunning = true,
                 hasGameEnded = false,
                 onBackClick = onBackClick,
-                timerText = boardUi.timer,
+                timerText = uiState.timer,
                 onPauseButtonClick = onPauseButtonClick,
                 onRestartButtonClick = {},
                 onGiveUp = onGiveUp,
@@ -186,19 +187,17 @@ fun GameScreenContent(
                     cellSize = maxWidth / size.toFloat()
 
                     DrawGameBoard(
-                        cells = boardUi.cells,
-                        selectedCell = boardUi.selectedCell,
-                        onBoardCellClick = {},
+                        cells = uiState.cells,
+                        onCellClick = onCellClick,
                         maxWidth = maxWidth,
                     )
                 }
             }
             Box(modifier = Modifier.weight(0.3f)) {
                 GameKeyboard(
-                    keysAndCount = listOf(3),// /boardUi.remainingKeyUseCount,
-                    onClick = {},
+                    keys = uiState.keys,
+                    onClick = onKeyClick,
                     keySize = cellSize * 0.5f,
-                    selectedKey = boardUi.selectedKey ?: 0
                 )
             }
         }

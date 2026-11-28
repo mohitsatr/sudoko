@@ -1,62 +1,96 @@
 package com.mohitsatr.game.ui
 
+import android.util.Log
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.toMutableStateList
-import com.mohitsatr.game.ui.BoardCell.Companion.DEFAULT_VALUE
+import com.mohitsatr.game.ui.Cell.Companion.EMPTY_VAL
 import com.mohitsatr.game.ui.game.SudokuGame
 import io.github.ilikeyourhat.kudoku.solving.SudokuSolutionChecker
 import kotlin.math.sqrt
+
+const val TAG = "CBoard"
 
 /**
  * Wrapper around library's Board
  */
 interface GameBoard {
 
-    fun selectCell(cell: Cell)
-    fun writeCell(cell: Cell, value: Int)
+    fun selectCell(tappedCell: Cell)
+    fun writeCell(tappedCell: Cell)
+    fun selectKey(tappedKey: GameKey)
     fun clearCell(cell: Cell)
-    fun countNumber(num: Int): Int
 }
 
+@Stable
 class CBoard(
     val size: Int = 9,
-    cells: List<Cell>,
+    initialCells: List<Cell>,
+    val keypad: Keypad = Keypad(size, initialCells),
     checker: SudokuSolutionChecker? = null,
 ) : GameBoard {
 
     // Why this has to be mutable?
     // either a mutableList or replace with newer one for every write to the board
-    private val cells = cells.toMutableStateList()
+//    private val cells = cells.toMutableStateList()
+    val cells = initialCells.toMutableStateList()
+    val model = mutableStateOf(SudokuGame(cells, keys = keypad.state))
 
-    val model = mutableStateOf(SudokuGame(cells))
-
-    override fun selectCell(cell: Cell) {
-        val index = cell.row * size + cell.column
-        val target = cells[index]
-        cells[index] = (target as BoardCell).copy(selected = true)
+    fun unSelectedAllCells() {
+        cells.replaceAllCells { it.copy(selected = it.selected) }
     }
 
-    override fun countNumber(num: Int): Int {
-        return cells.count { it.value == num }
+    override fun selectCell(tappedCell: Cell) {
+        if (tappedCell.isEmpty())
+            writeCell(tappedCell)
+        else {
+            cells.replaceAllCells {
+                it.copy(selected = it.value == tappedCell.value)
+            }
+        }
+        Log.d(TAG, "$cells")
+    }
+
+
+    override fun writeCell(tappedCell: Cell) {
+        val key = keypad.selectedNum ?: return
+        val index = tappedCell.toIndex()
+        val target = cells[index]
+        cells[index] = target.copy(value = key)
+        Log.d(TAG, "Wrote $key -> ${cells[index]}")
     }
 
     override fun clearCell(cell: Cell) {
         val index = cell.toIndex()
         val target = cells[index]
-        if (target is BoardCell)
-            cells[index] = target.copy(value = DEFAULT_VALUE)
+        cells[index] = target.copy(value = EMPTY_VAL)
     }
 
-    override fun writeCell(cell: Cell, value: Int) {
-        if (cell.isEmpty()) {
-            val index = cell.toIndex()
-            val target = cells[index]
-            if (target is BoardCell)
-                cells[index] = target.copy(value = value)
+    // why why why
+    // It seems like a very big logical bug.....
+    override fun selectKey(tappedKey: GameKey) {
+        keypad.selectKey(tappedKey)
+        unSelectedAllCells()
+        cells.replaceAllCells {
+            val s = it.value == tappedKey.value
+            Log.d(TAG, "$it -> $s")
+            it.copy(selected = s)
+        }
+        Log.d(TAG, "key: $tappedKey, Selected Cells: ${cells.filter { it.selected }}")
+    }
+
+    private inline fun <T> MutableList<T>.replaceAllCells(operator: (T) -> T) {
+        for (index in indices) {
+            set(index, operator(get(index)))
         }
     }
+    // here I'm directly accessing a model and updating its value which should not be a problem
+    // with cells-> just updating the mutable class project (I think)
 
-    fun Cell.toIndex() = column * size + column
+    // error below because model is not initialized yet this method is first called
+    // model.value = model.value.copy(key = keyMap)
+    fun Cell.toIndex() = row * size + column
+
 }
 
 fun String.toGameBoard(): List<Cell> {
@@ -64,7 +98,7 @@ fun String.toGameBoard(): List<Cell> {
     return mapIndexed { index, ch ->
         val v = ch - '0'
         val locked = v != 0
-        BoardCell(index / size, index % size, locked = locked, value = v)
+        Cell(index / size, index % size, locked = locked, value = v)
     }
 }
 

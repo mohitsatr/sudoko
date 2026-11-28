@@ -12,11 +12,7 @@ import io.github.ilikeyourhat.kudoku.solving.SudokuSolver
 import io.github.ilikeyourhat.kudoku.type.Classic9x9
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlin.time.Duration
-import kotlin.time.toKotlinDuration
-
 
 const val TAG = "GameLoader"
 /**
@@ -41,7 +37,7 @@ class GameLoader(
                 val cells = savedGame.initialBoard.toGameBoard()
                 _state.value = LoaderState.Loaded(
 //                    duration = savedGame.timer.toKotlinDuration(),
-                    game = CBoard(cells = cells)
+                    game = CBoard(initialCells = cells)
                 )
             }
 //                solvedBoard = savedGame.solvedBoard.toGameBoard()
@@ -65,7 +61,7 @@ class GameLoader(
             val cells = sudokuGenerator.generate(Classic9x9)
                 .toSingleLineString()
 
-            _state.value = LoaderState.Loaded(CBoard(cells = cells.toGameBoard()))
+            _state.value = LoaderState.Loaded(CBoard(initialCells = cells.toGameBoard()))
 
             Log.d(TAG, cells)
             Log.d(TAG, cells.toGameBoard().toString())
