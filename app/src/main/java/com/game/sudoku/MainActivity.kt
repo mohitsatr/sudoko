@@ -69,7 +69,7 @@ class MainActivity : ComponentActivity() {
                 SudokuTheme {
                     val backStack = remember { mutableStateListOf<SudokuNavKey>(SudokuNavKey.Home) }
 
-                    when (val loader = gameLoader.state.value) {
+                    when (val loader = gameLoader.state) {
                         is LoaderState.Loaded -> {
                             backStack.add(SudokuNavKey.Game(loader.game))
                         }

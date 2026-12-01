@@ -5,8 +5,11 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.toMutableStateList
 import com.mohitsatr.game.ui.Cell.Companion.EMPTY_VAL
+import com.mohitsatr.game.ui.game.GameTimer
 import com.mohitsatr.game.ui.game.SudokuGame
 import io.github.ilikeyourhat.kudoku.solving.SudokuSolutionChecker
+import kotlinx.coroutines.CoroutineScope
+import kotlin.concurrent.timer
 import kotlin.math.sqrt
 
 const val TAG = "CBoard"
@@ -25,8 +28,10 @@ interface GameBoard {
 @Stable
 class CBoard(
     val size: Int = 9,
+    scope: CoroutineScope,
     initialCells: List<Cell>,
     val keypad: Keypad = Keypad(size, initialCells),
+    val timer: GameTimer = GameTimer(scope),
     checker: SudokuSolutionChecker? = null,
 ) : GameBoard {
 
@@ -34,11 +39,17 @@ class CBoard(
     // either a mutableList or replace with newer one for every write to the board
 //    private val cells = cells.toMutableStateList()
     val cells = initialCells.toMutableStateList()
-    val model = mutableStateOf(SudokuGame(cells, keys = keypad.state))
+//    val model = mutableStateOf(
+//        SudokuGame(cells, keys = keypad.state, timerState = timer.state)
+//    )
+
+    val model = SudokuGame(cells, keys = keypad.state, timerState = timer.state)
 
     fun unSelectedAllCells() {
         cells.replaceAllCells { it.copy(selected = it.selected) }
     }
+
+    fun isFinished() = timer.isFinished()
 
     override fun selectCell(tappedCell: Cell) {
         if (tappedCell.canModify()) {
@@ -52,7 +63,6 @@ class CBoard(
         }
         Log.d(TAG, "$cells")
     }
-
 
     override fun writeCell(tappedCell: Cell) {
         val gameKey = keypad.selectedKey ?: return
@@ -96,6 +106,13 @@ class CBoard(
     // model.value = model.value.copy(key = keyMap)
     fun Cell.toIndex() = row * size + column
 
+    fun startTimer() {
+        timer.run()
+    }
+
+    fun pauseTimer() {
+        timer.pause()
+    }
 }
 
 fun String.toGameBoard(): List<Cell> {

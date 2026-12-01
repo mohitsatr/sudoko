@@ -1,19 +1,21 @@
 package com.mohitsatr.game.ui.game
 
+import androidx.compose.runtime.State
 import com.mohitsatr.game.ui.Cell
 import com.mohitsatr.game.ui.GameKey
 import kotlin.math.sqrt
-import kotlin.time.Duration
 
-// Is there a better way than having the GameBoard object as state
+// Why Non State constructs work in the case of cells, keys but not for TimerState
 data class SudokuGame(
     val cells: List<Cell>,
     val size: Int = sqrt(cells.size.toFloat()).toInt(),
-    val duration: Duration = Duration.ZERO,
-    val keys: List<GameKey>
-) {
-    val timer: String get() = duration.toFormattedString()
-}
+    val keys: List<GameKey>,
+
+    // leaking State<> till here only makes the timer work
+    // if I just update SudokuGame with timerState.value, ui cannot observe it
+    val timerState: State<TimerState>,
+//    val timerState: TimerState,
+)
 
 sealed interface GameEvent {
 

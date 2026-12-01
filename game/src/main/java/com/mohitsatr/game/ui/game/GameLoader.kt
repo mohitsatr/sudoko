@@ -3,6 +3,7 @@ package com.mohitsatr.game.ui.game
 import android.util.Log
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.State
+import androidx.compose.runtime.getValue
 import com.mohitsatr.domain.usecase.GetSavedGameUseCase
 import com.mohitsatr.game.ui.CBoard
 import com.mohitsatr.game.ui.toGameBoard
@@ -27,8 +28,8 @@ class GameLoader(
     private val getSavedGameUseCase: GetSavedGameUseCase,
 ) {
 
-    private var _state = mutableStateOf(initialState)
-    val state: State<LoaderState> = _state
+    private val _state = mutableStateOf(initialState)
+    val state by _state
 
     fun resumeGame(gameUid: Long) {
         scope.launch(Dispatchers.IO) {
@@ -37,7 +38,7 @@ class GameLoader(
                 val cells = savedGame.initialBoard.toGameBoard()
                 _state.value = LoaderState.Loaded(
 //                    duration = savedGame.timer.toKotlinDuration(),
-                    game = CBoard(initialCells = cells)
+                    game = CBoard(initialCells = cells, scope = scope)
                 )
             }
 //                solvedBoard = savedGame.solvedBoard.toGameBoard()
@@ -61,7 +62,7 @@ class GameLoader(
             val cells = sudokuGenerator.generate(Classic9x9)
                 .toSingleLineString()
 
-            _state.value = LoaderState.Loaded(CBoard(initialCells = cells.toGameBoard()))
+            _state.value = LoaderState.Loaded(CBoard(initialCells = cells.toGameBoard(), scope = scope))
 
             Log.d(TAG, cells)
             Log.d(TAG, cells.toGameBoard().toString())

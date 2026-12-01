@@ -65,7 +65,8 @@ fun GameKeyboard2(
     onClick: (GameKey) -> Unit,
     keySize: Float,
 ) {
-    val state = state.model.value
+//    val state = state.model.value
+    val state = state.model
 
 
     Log.d("GameKeyboard", "${state.keys.find { it.selected }}")

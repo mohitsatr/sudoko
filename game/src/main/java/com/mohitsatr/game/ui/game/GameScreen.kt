@@ -2,6 +2,7 @@ package com.mohitsatr.game.ui.game
 
 import android.annotation.SuppressLint
 import android.os.Build
+import android.util.Log
 import androidx.annotation.RequiresApi
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
@@ -31,6 +32,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
@@ -55,6 +57,7 @@ import com.mohitsatr.game.ui.game.components.GameKeyboard
 import com.mohitsatr.game.ui.game.components.GameMenu
 import com.mohitsatr.game.ui.game.components.board.DrawGameBoard
 import com.mohitsatr.ui.SudokuBoardColors.LocalBoardColors
+import kotlin.time.Duration
 
 @RequiresApi(Build.VERSION_CODES.O)
 @Composable
@@ -62,18 +65,6 @@ fun GameScreen(
     game: CBoard,
     onBack: () -> Unit,
 ) {
-
-
-//    when(gameLoader) {
-//        is LoaderState.Loaded -> {
-//            gameLoader.
-//            GameScreenContent(
-//
-//            ) { }
-//        }
-//        LoaderState.Loading -> TODO()
-//    }
-
     val localView = LocalView.current // for vibration
 
     var restartButtonAngleState by remember { mutableFloatStateOf(0f) }
@@ -82,21 +73,18 @@ fun GameScreen(
         animationSpec = tween(durationMillis = 250), label = "restartButtonAnimation"
     )
 
-    val lifecycleOwner = LocalLifecycleOwner.current
-
     // without this, timer won't start when board is loaded
-//    LaunchedEffect(Unit) {
-//        if (!viewModel.endGame) {
-//            viewModel.startGame()
-//        }
-//    }
+    LaunchedEffect(Unit) {
+        if (!game.isFinished()) {
+            game.startTimer()
+        }
+    }
 
+    val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
-
             if (event == Lifecycle.Event.ON_PAUSE) {
-//                viewModel.pauseGame()
-
+                game.pauseTimer()
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -108,7 +96,7 @@ fun GameScreen(
     GameScreen(
         boardUi = game,
         onBackClick = onBack,
-        onPauseButtonClick = {},
+        onPauseClick = game::pauseTimer,
         onGiveUp = {},
         onKeyClick = game::selectKey,
         onCellClick = game::selectCell,
@@ -121,29 +109,28 @@ fun GameScreen(
 fun GameScreen(
     boardUi: CBoard,
     onBackClick: () -> Unit,
-    onPauseButtonClick: () -> Unit,
+    onPauseClick: () -> Unit,
     onGiveUp: () -> Unit,
     onKeyClick: (GameKey) -> Unit,
     onCellClick: (Cell) -> Unit,
 ) {
-    val boardScale by animateFloatAsState(
-        targetValue = if (true) 1f else 0.90f,
-        label = "Game board scale"
-    )
-
     val size = boardUi.size
     var cellSize by remember(size) { mutableFloatStateOf(-1f) }
-    val uiState by boardUi.model
+    val uiState = boardUi.model
+    val timerState by uiState.timerState
+
+    val boardScale by animateFloatAsState(
+        targetValue = if (timerState.status == TimerStatus.Running) 1f else 0.90f,
+        label = "Game board scale"
+    )
 
     Scaffold(
         topBar = {
             GameHeader(
-                isGameRunning = true,
-                hasGameEnded = false,
                 onBackClick = onBackClick,
-                timerText = uiState.timer,
-                onPauseButtonClick = onPauseButtonClick,
-                onRestartButtonClick = {},
+                timerState = timerState,
+                onPause = onPauseClick,
+                onRestart = {},
                 onGiveUp = onGiveUp,
                 onGameMenuDismiss = {},
                 onMenuClick = {}
@@ -165,7 +152,7 @@ fun GameScreen(
                         enter = expandVertically(clip = false) + fadeIn(),
                         exit = shrinkVertically(clip = false) + fadeOut()
                     ) {
-                        IconButton(onClick = onPauseButtonClick) {
+                        IconButton(onClick = onPauseClick) {
                             Icon(
                                 imageVector = Icons.Rounded.PlayArrow,
                                 contentDescription = null,
@@ -207,24 +194,23 @@ fun GameScreen(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun GameHeader(
-    isGameRunning: Boolean,
-    hasGameEnded: Boolean,
     onBackClick: () -> Unit,
-    onPauseButtonClick: () -> Unit,
-    onRestartButtonClick: () -> Unit,
+    onPause: () -> Unit,
+    onRestart: () -> Unit,
     onMenuClick: () -> Unit,
     onGameMenuDismiss: () -> Unit,
     onGiveUp: () -> Unit,
-    timerText: String,
+    timerState: TimerState,
 ) {
     val localColors = LocalBoardColors.current
+    Log.d("GameScreen", "${timerState.gameTimer}")
     TopAppBar(
         title = {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.Center
             ) {
-                TopBarTimer(timerText)
+                TopBarTimer(timerState.gameTimer.toFormattedString())
             }
         },
         navigationIcon = {
@@ -237,16 +223,17 @@ fun GameHeader(
             }
         },
         actions = {
-            AnimatedVisibility(visible = isGameRunning) {
+            val gameIsRunning = timerState.status == TimerStatus.Running
+            AnimatedVisibility(visible = gameIsRunning) {
                 val rotationAngle by animateFloatAsState(
-                    targetValue = if (isGameRunning) 0f else 360f,
+                    targetValue = if (gameIsRunning) 0f else 360f,
                     label = "Play/Pause game icon rotation"
                 )
-                IconButton(onClick = onPauseButtonClick) {
+                IconButton(onClick = onPause) {
                     Icon(
                         modifier = Modifier.rotate(rotationAngle),
                         painter = painterResource(
-                            if (isGameRunning) {
+                            if (gameIsRunning) {
                                 R.drawable.ic_round_pause_24
                             } else {
                                 R.drawable.ic_round_play_24
@@ -258,8 +245,8 @@ fun GameHeader(
                     )
                 }
             }
-            AnimatedVisibility(visible = isGameRunning) {
-                IconButton(onClick = onRestartButtonClick) {
+            AnimatedVisibility(visible = gameIsRunning) {
+                IconButton(onClick = onRestart) {
                     Icon(
                         modifier = Modifier.rotate(180f),
                         painter = painterResource(R.drawable.ic_round_replay_24),
@@ -269,7 +256,7 @@ fun GameHeader(
                     )
                 }
             }
-            AnimatedVisibility(visible = !hasGameEnded) {
+            AnimatedVisibility(visible = timerState.status != TimerStatus.Finished) {
                 Box {
                     IconButton(onClick = onMenuClick) {
                         Icon(
@@ -309,6 +296,13 @@ fun TopBarTimer(
             modifier = Modifier.padding(horizontal = 4.dp),
             color = LocalBoardColors.current.nonSelectedNumberColor
         )
+    }
+}
+
+fun Duration.toFormattedString(): String {
+    return this.toComponents { hours, minutes, seconds, _ ->
+        if (hours > 0) String.format("%02d:%02d:%02d", hours, minutes, seconds)
+        else String.format("%02d:%02d", minutes, seconds)
     }
 }
 
