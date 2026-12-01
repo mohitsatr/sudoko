@@ -2,14 +2,12 @@ package com.mohitsatr.game.ui
 
 import android.util.Log
 import androidx.compose.runtime.Stable
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.toMutableStateList
 import com.mohitsatr.game.ui.Cell.Companion.EMPTY_VAL
 import com.mohitsatr.game.ui.game.GameTimer
 import com.mohitsatr.game.ui.game.SudokuGame
 import io.github.ilikeyourhat.kudoku.solving.SudokuSolutionChecker
 import kotlinx.coroutines.CoroutineScope
-import kotlin.concurrent.timer
 import kotlin.math.sqrt
 
 const val TAG = "CBoard"
@@ -106,12 +104,8 @@ class CBoard(
     // model.value = model.value.copy(key = keyMap)
     fun Cell.toIndex() = row * size + column
 
-    fun startTimer() {
-        timer.run()
-    }
-
-    fun pauseTimer() {
-        timer.pause()
+    fun triggerTimer() {
+        timer.trigger()
     }
 }
 

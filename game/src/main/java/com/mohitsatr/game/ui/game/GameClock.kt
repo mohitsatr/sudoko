@@ -1,7 +1,6 @@
 package com.mohitsatr.game.ui.game
 
 import android.util.Log
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.State
 import kotlinx.coroutines.CoroutineScope
@@ -48,16 +47,25 @@ class GameTimer(val scope: CoroutineScope) {
         }
     }
 
-    fun pause() {
-        timerJob?.cancel()
-        _timer.value = _timer.value.copy(status = TimerStatus.Paused)
-        Log.d(TAG, "Timer is Paused at ${_timer.value.gameTimer}")
-    }
-
-    fun finish() {
-        timerJob?.cancel()
-        _timer.value = _timer.value.copy(status = TimerStatus.Finished)
-        Log.d(TAG, "Game is finished at ${_timer.value.gameTimer}")
+    fun trigger() {
+        val current = _timer.value
+        when (current.status) {
+            TimerStatus.NotStarted -> {
+                run()
+            }
+            TimerStatus.Running -> {
+                timerJob?.cancel()
+                _timer.value = _timer.value.copy(status = TimerStatus.Paused)
+            }
+            TimerStatus.Paused -> {
+                run()
+            }
+            TimerStatus.Finished -> {
+                timerJob?.cancel()
+                _timer.value = _timer.value.copy(status = TimerStatus.Finished)
+            }
+        }
+        Log.d(TAG, "Timer is ${current.status} at ${_timer.value.gameTimer}")
     }
 
     fun isFinished(): Boolean = _timer.value.status == TimerStatus.Finished

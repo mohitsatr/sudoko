@@ -11,6 +11,7 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -39,9 +40,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.tooling.preview.Preview
@@ -75,16 +78,15 @@ fun GameScreen(
 
     // without this, timer won't start when board is loaded
     LaunchedEffect(Unit) {
-        if (!game.isFinished()) {
-            game.startTimer()
-        }
+        if (!game.isFinished())
+            game.triggerTimer()
     }
 
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_PAUSE) {
-                game.pauseTimer()
+                game.triggerTimer()
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -96,7 +98,7 @@ fun GameScreen(
     GameScreen(
         boardUi = game,
         onBackClick = onBack,
-        onPauseClick = game::pauseTimer,
+        onPauseClick = game::triggerTimer,
         onGiveUp = {},
         onKeyClick = game::selectKey,
         onCellClick = game::selectCell,
@@ -144,25 +146,6 @@ fun GameScreen(
                 .padding(horizontal = 12.dp)
         ) {
             Box(modifier = Modifier.weight(0.7f)) {
-                Column(
-                    modifier = Modifier.align(Alignment.Center)
-                ) {
-                    AnimatedVisibility(
-                        visible = false && true,
-                        enter = expandVertically(clip = false) + fadeIn(),
-                        exit = shrinkVertically(clip = false) + fadeOut()
-                    ) {
-                        IconButton(onClick = onPauseClick) {
-                            Icon(
-                                imageVector = Icons.Rounded.PlayArrow,
-                                contentDescription = null,
-                                modifier = Modifier
-                                    .size(48.dp)
-                                    .shadow(12.dp)
-                            )
-                        }
-                    }
-                }
                 BoxWithConstraints(
                     modifier = Modifier
                         .scale(boardScale, boardScale)
@@ -178,6 +161,15 @@ fun GameScreen(
                         onCellClick = onCellClick,
                         maxWidth = maxWidth,
                     )
+                }
+                Column(Modifier.align(Alignment.Center)) {
+                    AnimatedVisibility(
+                        visible = timerState.status == TimerStatus.Paused,
+                        enter = expandVertically(clip = false) + fadeIn(),
+                        exit = shrinkVertically(clip = false) + fadeOut()
+                    ) {
+                        PauseScreen(onPauseClick)
+                    }
                 }
             }
             Box(modifier = Modifier.weight(0.3f)) {
@@ -241,7 +233,6 @@ fun GameHeader(
                         ),
                         contentDescription = null,
                         tint = localColors.nonSelectedNumberColor
-
                     )
                 }
             }
@@ -280,6 +271,19 @@ fun GameHeader(
             containerColor = localColors.backgroundColor
         )
     )
+}
+
+@Composable
+fun PauseScreen(onClick: () -> Unit) {
+    IconButton(onClick = onClick) {
+        Icon(
+            imageVector = Icons.Rounded.PlayArrow,
+            contentDescription = null,
+            modifier = Modifier
+                .size(48.dp)
+                .shadow(12.dp)
+        )
+    }
 }
 
 @Composable

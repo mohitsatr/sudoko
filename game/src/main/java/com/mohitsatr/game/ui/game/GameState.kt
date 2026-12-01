@@ -5,6 +5,12 @@ import com.mohitsatr.game.ui.Cell
 import com.mohitsatr.game.ui.GameKey
 import kotlin.math.sqrt
 
+// take it out as closest to the boundary
+// leak the State object outer
+
+// Now UI is actually observing the State, but in the case of cells/keys, it is just observing a
+// list of objects, backed by State
+
 // Why Non State constructs work in the case of cells, keys but not for TimerState
 data class SudokuGame(
     val cells: List<Cell>,
