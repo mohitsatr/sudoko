@@ -9,33 +9,30 @@ data class GameKey(
     val count: Int,
 )
 
-class Keypad(val size: Int, val cells: List<Cell>) {
+class Keypad(val size: Int, initialCells: List<Cell>) {
 
-    private val keypadKeys = (1..size).map { GameKey(value = it, count = countNumber(it)) }
-
+    private val keypadKeys = (1..size).map { GameKey(value = it, count = countNumber(initialCells, it)) }
     val state = keypadKeys.toMutableStateList()
-//    val state by mutableStateOf(keypadKeys)
 
-    val selectedNum: Int? get() = state.find { it.selected }?.value
+    val selectedKey: GameKey? get() = state.find { it.selected }
 
     internal fun selectKey(key: GameKey) {
         val previousSelected = state.indexOfFirst { it.selected }
         if (previousSelected != -1)
             state[previousSelected] = state[previousSelected].copy(selected = false)
-//            keypadKeys[previousSelected] = keypadKeys[previousSelected].copy(selected = false)
         state[key.value - 1] = state[key.value - 1].copy(selected = true)
-//        keypadKeys[key.value - 1] = keypadKeys[key.value - 1].copy(selected = true)
-
         Log.d("Keypad", "$state")
     }
 
-    fun countNumber(num: Int): Int {
+    fun countNumber(cells: List<Cell>, num: Int): Int {
         return size - cells.count { it.value == num }
     }
 
-    fun updateKeyboard(key: Int) {
-        val newCount = countNumber(key)
-        state[key - 1] = state[key - 1].copy(count = newCount)
-//        keypadKeys[key - 1] = keypadKeys[key - 1].copy(count = newCount)
+    fun updateKeyboard(cells: List<Cell>) {
+        selectedKey?.value?.let {
+            val newCount = countNumber(cells, it)
+            state[it - 1] = state[it - 1].copy(count = newCount)
+            Log.d(TAG, "key $it count updated to $newCount")
+        }
     }
 }

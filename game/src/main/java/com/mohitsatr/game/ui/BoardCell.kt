@@ -7,11 +7,12 @@ data class Cell(
     val selected: Boolean = false,
     val locked: Boolean = false,
 ) {
-    fun isEmpty(): Boolean = !locked
+    fun canModify(): Boolean = !locked
+
+    fun isEmpty(): Boolean = value == EMPTY_VAL
 
     companion object {
         // following Kudoku conventions
         const val EMPTY_VAL = 0
-        val unSelectedCell = Cell(-1, -1, 0)
     }
 }

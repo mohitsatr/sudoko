@@ -41,8 +41,10 @@ class CBoard(
     }
 
     override fun selectCell(tappedCell: Cell) {
-        if (tappedCell.isEmpty())
+        if (tappedCell.canModify()) {
             writeCell(tappedCell)
+            keypad.updateKeyboard(cells)
+        }
         else {
             cells.replaceAllCells {
                 it.copy(selected = it.value == tappedCell.value)
@@ -53,11 +55,16 @@ class CBoard(
 
 
     override fun writeCell(tappedCell: Cell) {
-        val key = keypad.selectedNum ?: return
-        val index = tappedCell.toIndex()
-        val target = cells[index]
-        cells[index] = target.copy(value = key)
-        Log.d(TAG, "Wrote $key -> ${cells[index]}")
+        val gameKey = keypad.selectedKey ?: return
+        if (tappedCell.value == gameKey.value) {
+            clearCell(tappedCell)
+        }
+        else if (gameKey.count > 0){
+            val index = tappedCell.toIndex()
+            val target = cells[index]
+            cells[index] = target.copy(value = gameKey.value)
+            Log.d(TAG, "Wrote $gameKey -> ${cells[index]}")
+        }
     }
 
     override fun clearCell(cell: Cell) {
@@ -66,8 +73,6 @@ class CBoard(
         cells[index] = target.copy(value = EMPTY_VAL)
     }
 
-    // why why why
-    // It seems like a very big logical bug.....
     override fun selectKey(tappedKey: GameKey) {
         keypad.selectKey(tappedKey)
         unSelectedAllCells()
